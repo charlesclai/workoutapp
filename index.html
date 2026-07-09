@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Routine Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #f5f5f7;
+            --text-muted: #8e8e93;
+            --accent: #d4af37; /* Muted gold accent */
+            --accent-green: #34c759;
+            --border-radius: 12px;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-stack);
+            line-height: 1.5;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-color);
+        }
+
+        header {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .date-badge {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .theme-sub {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #2c2c2e;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .nutrition-text {
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+
+        /* Workout Layout */
+        .pair-block {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #2c2c2e;
+        }
+
+        .pair-block:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .pair-header {
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .exercise-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+        }
+
+        .exercise-name {
+            font-weight: 500;
+        }
+
+        .exercise-details {
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.95rem;
+        }
+
+        /* Utility/Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        button {
+            flex: 1;
+            background-color: var(--card-bg);
+            border: 1px solid #2c2c2e;
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.95rem;
+        }
+
+        button:hover {
+            background-color: #252527;
+        }
+
+        button.active-timer {
+            background-color: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        /* Selector for testing days */
+        .day-selector {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <span class="date-badge" id="current-date-str">Thursday</span>
+            <h1 id="day-theme-title">Loading...</h1>
+            <p class="theme-sub" id="duration-sub">30-Minute Session</p>
+        </header>
+
+        <div class="controls" id="workout-controls" style="display: none;">
+            <button id="variation-btn" onclick="cycleVariation()">🔄 Change Variety</button>
+            <button id="timer-btn" onclick="toggleTimer()">⏱️ Rest (45s)</button>
+        </div>
+
+        <!-- Pre-Workout Block -->
+        <div class="card" id="pre-workout-card" style="display: none;">
+            <div class="card-title">Pre-Workout</div>
+            <div class="nutrition-text" id="pre-workout-content"></div>
+        </div>
+
+        <!-- Workout Plan Block -->
+        <div class="card" id="workout-card">
+            <div class="card-title" id="workout-card-title">Routine</div>
+            <div id="workout-content">
+                <!-- Programmatically generated pairs go here -->
+            </div>
+        </div>
+
+        <!-- Post-Workout Block -->
+        <div class="card" id="post-workout-card" style="display: none;">
+            <div class="card-title">Post-Workout Recovery</div>
+            <div class="nutrition-text" id="post-workout-content"></div>
+        </div>
+
+        <div style="text-align: center;">
+            <button class="day-selector" onclick="overrideDay()">Simulate Next Day</button>
+        </div>
+    </div>
+
+    <script>
+        // Database of exercises utilizing only your specific weight tiers: 5, 10, 15, 20, 25, 30 lbs and 125 lb barbell
+        const workoutDatabase = {
+            push: [
+                {
+                    name: "Variation A (The Foundation)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Deficit Push-ups", details: "15 reps" }, { name: "Bench Press", details: "125 lbs x 10 reps" }] },
+                        { name: "Pair 2", exercises: [{ name: "Overhead Press", details: "20 lbs x 10 reps" }, { name: "Lateral Raises", details: "10 lbs x 10 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "Overhead Tricep Extension", details: "20 lbs x 12 reps" }, { name: "Close-Grip Floor Press", details: "20 lbs x 12 reps" }] }
+                    ]
+                },
+                {
+                    name: "Variation B (Dumbbell Volumizer)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Flat Dumbbell Press", details: "30 lbs x 12 reps" }, { name: "Dumbbell Flyes (Floor/Mat)", details: "15 lbs x 12 reps" }] },
+                        { name: "Pair 2", exercises: [{ name: "Arnold Press", details: "20 lbs x 10 reps" }, { name: "Front Dumbbell Raises", details: "10 lbs x 10 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "Bench Dips", details: "Bodyweight x 15 reps" }, { name: "Dumbbell Kickbacks", details: "10 lbs x 12 reps" }] }
+                    ]
+                },
+                {
+                    name: "Variation C (Power & Rep Density)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Bench Press", details: "125 lbs x 8 reps" }, { name: "Standard Push-ups", details: "To Failure" }] },
+                        { name: "Pair 2", exercises: [{ name: "Single-Arm DB Shoulder Press", details: "20 lbs x 10 reps/side" }, { name: "Dumbbell Upright Rows", details: "20 lbs x 12 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "Diamond Push-ups", details: "12 reps" }, { name: "Standing Two-Arm Tricep Ext", details: "25 lbs x 10 reps" }] }
+                    ]
+                }
+            ],
+            pull: [
+                {
+                    name: "Variation A (The Foundation)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Single-Arm DB Row", details: "30 lbs x 12 reps/side" }, { name: "Rear Delt Flyes", details: "5 lbs x 15 reps" }] },
+                        { name: "Pair 2", exercises: [{ name: "Hammer Curls", details: "20 lbs x 10 reps" }, { name: "Standard Bicep Curls", details: "15 lbs x 10 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "DB Shrugs", details: "30 lbs x 15 reps" }, { name: "Concentration Curls", details: "20 lbs x 12 reps/side" }] }
+                    ]
+                },
+                {
+                    name: "Variation B (Posterior Focus)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Two-Arm Bent-Over DB Rows", details: "30 lbs x 10 reps" }, { name: "Reverse Grip DB Rows", details: "20 lbs x 12 reps" }] },
+                        { name: "Pair 2", exercises: [{ name: "Incline Dumbbell Curls", details: "15 lbs x 10 reps" }, { name: "Zottman Curls", details: "15 lbs x 10 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "Dumbbell Pullovers", details: "30 lbs x 12 reps" }, { name: "Prone Rear Delt Rows", details: "15 lbs x 12 reps" }] }
+                    ]
+                },
+                {
+                    name: "Variation C (Arm & Width Target)",
+                    pairs: [
+                        { name: "Pair 1", exercises: [{ name: "Renegade Rows", details: "20 lbs x 10 reps/side" }, { name: "DB Rear Delt Flyes", details: "5 lbs x 15 reps" }] },
+                        { name: "Pair 2", exercises: [{ name: "Cross-Body Hammer Curls", details: "20 lbs x 12 reps/side" }, { name: "Outer-Bicep Wide Curls", details: "15 lbs x 10 reps" }] },
+                        { name: "Pair 3", exercises: [{ name: "DB Shrugs", details: "30 lbs x 15 reps" }, { name: "High-Rep Bicep Burnout", details: "10 lbs x 20 reps" }] }
+                    ]
+                }
+            ]
+        };
+
+        const nutritionConfig = {
+            citrulline: "Mix 1 scoop of Nutricost L-Citrulline Malate with water.",
+            isolate: "Blend your Codeage Beef Isolate and a handful of berries or a serving of white rice to fuel recovery.",
+            creatine: "Take a single 5g scoop of Thorne Creatine to support strength and recovery."
+        };
+
+        const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        let currentDayIndex = new Date().getDay();
+        let currentVariationIndex = 0;
+
+        function initApp() {
+            renderDay(currentDayIndex);
+        }
+
+        function renderDay(dayIdx) {
+            const dayName = daysOfWeek[dayIdx];
+            document.getElementById('current-date-str').innerText = dayName;
+            
+            // Reset UI States
+            document.getElementById('pre-workout-card').style.display = "none";
+            document.getElementById('post-workout-card').style.display = "none";
+            document.getElementById('workout-controls').style.display = "none";
+            document.getElementById('duration-sub').innerText = "30-Minute Session";
+            resetTimerUI();
+
+            const workoutContent = document.getElementById('workout-content');
+            workoutContent.innerHTML = "";
+
+            if (dayName === "Monday" || dayName === "Thursday") {
+                // Chest, Shoulders, Triceps
+                document.getElementById('day-theme-title').innerText = "Chest, Shoulders, & Triceps";
+                document.getElementById('workout-card-title').innerText = `Routine: ${workoutDatabase.push[currentVariationIndex].name}`;
+                document.getElementById('workout-controls').style.display = "flex";
+                
+                setupNutrition(nutritionConfig.citrulline, nutritionConfig.isolate);
+                renderPairs(workoutDatabase.push[currentVariationIndex].pairs);
+
+            } else if (dayName === "Tuesday" || dayName === "Friday") {
+                // Biceps, Back, Rear Delts
+                document.getElementById('day-theme-title').innerText = "Biceps, Back, & Rear Delts";
+                document.getElementById('workout-card-title').innerText = `Routine: ${workoutDatabase.pull[currentVariationIndex].name}`;
+                document.getElementById('workout-controls').style.display = "flex";
+                
+                setupNutrition(nutritionConfig.citrulline, nutritionConfig.isolate);
+                renderPairs(workoutDatabase.pull[currentVariationIndex].pairs);
+
+            } else if (dayName === "Wednesday") {
+                document.getElementById('day-theme-title').innerText = "Leg Day";
+                document.getElementById('duration-sub').innerText = "60-Minute Session";
+                document.getElementById('workout-card-title').innerText = "Studio Class";
+                
+                workoutContent.innerHTML = `<div class="nutrition-text" style="font-weight: 500; text-align: center; padding: 20px 0;">🍊 60-Minute OrangeTheory Class</div>`;
+                setupNutrition(null, nutritionConfig.creatine);
+
+            } else {
+                // Weekend Rest Days
+                document.getElementById('day-theme-title').innerText = "Rest & Recovery";
+                document.getElementById('duration-sub').innerText = "Active Recovery / Off Day";
+                document.getElementById('workout-card-title').innerText = "Schedule";
+                
+                workoutContent.innerHTML = `<div class="nutrition-text" style="text-align: center; padding: 20px 0; color: var(--text-muted);">Fully rest your muscles. Prioritize mobility or light walking if moving around.</div>`;
+                setupNutrition(null, nutritionConfig.creatine);
+            }
+        }
+
+        function renderPairs(pairs) {
+            const container = document.getElementById('workout-content');
+            pairs.forEach(pair => {
+                let pairHtml = `
+                    <div class="pair-block">
+                        <div class="pair-header">${pair.name} (Perform 3 Sets)</div>
+                `;
+                pair.exercises.forEach(ex => {
+                    pairHtml += `
+                        <div class="exercise-item">
+                            <span class="exercise-name">${ex.name}</span>
+                            <span class="exercise-details">${ex.details}</span>
+                        </div>
+                    `;
+                });
+                pairHtml += `</div>`;
+                container.innerHTML += pairHtml;
+            });
+        }
+
+        function setupNutrition(preText, postText) {
+            if (preText) {
+                document.getElementById('pre-workout-card').style.display = "block";
+                document.getElementById('pre-workout-content').innerText = preText;
+            }
+            if (postText) {
+                document.getElementById('post-workout-card').style.display = "block";
+                document.getElementById('post-workout-content').innerText = postText;
+            }
+        }
+
+        function cycleVariation() {
+            currentVariationIndex = (currentVariationIndex + 1) % 3; // Cycles between 3 options (A, B, C)
+            renderDay(currentDayIndex);
+        }
+
+        // Simple 45s Superseding Rest Timer Engine
+        let timerInterval = null;
+        let timeLeft = 45;
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-btn');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                resetTimerUI();
+            } else {
+                btn.classList.add('active-timer');
+                timeLeft = 45;
+                btn.innerText = `Resting: ${timeLeft}s`;
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        btn.innerText = "✅ Done! Start Next Set";
+                        btn.style.backgroundColor = "var(--accent-green)";
+                        btn.style.color = "#fff";
+                        // Play brief native system alert beep code if preferred
+                    } else {
+                        btn.innerText = `Resting: ${timeLeft}s`;
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimerUI() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            const btn = document.getElementById('timer-btn');
+            btn.classList.remove('active-timer');
+            btn.style.backgroundColor = "";
+            btn.style.color = "";
+            btn.innerText = "⏱️ Rest (45s)";
+        }
+
+        function overrideDay() {
+            currentDayIndex = (currentDayIndex + 1) % 7;
+            currentVariationIndex = 0; // Reset index lookups
+            renderDay(currentDayIndex);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
