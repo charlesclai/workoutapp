@@ -278,7 +278,7 @@
                     { name: "Bench Press", weight: 125, reps: 10, isBarbell: true },
                     { name: "Flat Dumbbell Press", weight: 30, reps: 12 },
                     { name: "Dumbbell Flyes (Floor/Mat)", weight: 15, reps: 12 },
-                    { name: "Bench Press", weight: 125, reps: 8, isBarbell: true }, // Removed "(Heavy)" label
+                    { name: "Bench Press", weight: 125, reps: 8, isBarbell: true },
                     { name: "Standard Push-ups", weight: 0, reps: 15, isBodyweight: true }
                 ],
                 shoulders: [
@@ -376,9 +376,12 @@
             loadOrGenerateWorkout(currentDayIndex, true);
         }
 
+        // Updated selection logic to enforce name uniqueness
         function pluckTwoUnique(array) {
             const shuffled = [...array].sort(() => 0.5 - Math.random());
-            return [shuffled[0], shuffled[1]];
+            const first = shuffled[0];
+            const second = shuffled.find(ex => ex.name !== first.name);
+            return [first, second || shuffled[1]];
         }
 
         function buildMicroMixedWorkout(dayName) {
