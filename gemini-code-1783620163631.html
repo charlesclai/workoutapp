@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Charles's Workout App</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #f5f5f7;
+            --text-muted: #8e8e93;
+            --accent: #d4af37; 
+            --accent-green: #34c759;
+            --border-radius: 12px;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-stack);
+            line-height: 1.5;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-color);
+        }
+
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .date-badge {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .theme-sub {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* Overload Status Card */
+        .overload-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #2c2c2e, #1e1e1e);
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            margin-bottom: 16px;
+            border: 1px solid #3a3a3c;
+        }
+
+        .overload-info h4 {
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .overload-info p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .lvl-up-btn {
+            background: var(--accent);
+            color: #000;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #2c2c2e;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        /* Workout Layout */
+        .pair-block {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #2c2c2e;
+        }
+
+        .pair-block:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .pair-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .pair-header {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 0.95rem;
+        }
+
+        .set-tracker {
+            display: flex;
+            gap: 6px;
+        }
+
+        .set-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #48484a;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .set-dot.completed {
+            background-color: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #000;
+        }
+
+        .exercise-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+        }
+
+        .exercise-name {
+            font-weight: 500;
+        }
+
+        .exercise-details {
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.95rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        button.action-btn {
+            flex: 1;
+            background-color: var(--card-bg);
+            border: 1px solid #2c2c2e;
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.95rem;
+        }
+
+        button.action-btn:hover {
+            background-color: #252527;
+        }
+
+        button.active-timer {
+            background-color: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        .day-selector {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <span class="date-badge" id="current-date-str">Thursday</span>
+            <h1 id="app-main-title">Charles's Workout App</h1>
+            <p class="theme-sub" id="day-theme-title">Loading Focus...</p>
+        </header>
+
+        <!-- Static Config Progressive Overload Banner -->
+        <div class="overload-bar">
+            <div class="overload-info">
+                <h4 id="overload-month-title">Progressive Overload</h4>
+                <p id="overload-month-desc">Gradually increase the weight, frequency, or reps</p>
+            </div>
+            <button class="lvl-up-btn" onclick="triggerMonthlyProgressiveOverload()">📈 Level Up</button>
+        </div>
+
+        <div class="controls" id="workout-controls" style="display: none;">
+            <button class="action-btn" id="variation-btn" onclick="shuffleAndSave()">🎲 Shuffle Routine</button>
+            <button class="action-btn" id="timer-btn" onclick="toggleTimer()">⏱️ Rest (45s)</button>
+        </div>
+
+        <!-- Workout Plan Block -->
+        <div class="card" id="workout-card">
+            <div class="card-title" id="workout-card-title">Routine</div>
+            <div id="workout-content">
+                <!-- Programmatically generated content -->
+            </div>
+        </div>
+
+        <div style="text-align: center;">
+            <button class="day-selector" onclick="overrideDay()">Simulate Next Day</button>
+            <button class="day-selector" style="margin-left:15px; color:#ff453a;" onclick="resetAppDatabase()">Reset App Data</button>
+        </div>
+    </div>
+
+    <script>
+        const defaultExercisePool = {
+            push: {
+                chest: [
+                    { name: "Deficit Push-ups", weight: 0, reps: 15, isBodyweight: true },
+                    { name: "Bench Press", weight: 125, reps: 10, isBarbell: true },
+                    { name: "Flat Dumbbell Press", weight: 30, reps: 12 },
+                    { name: "Dumbbell Flyes (Floor/Mat)", weight: 15, reps: 12 },
+                    { name: "Bench Press (Heavy)", weight: 125, reps: 8, isBarbell: true },
+                    { name: "Standard Push-ups", weight: 0, reps: 15, isBodyweight: true }
+                ],
+                shoulders: [
+                    { name: "Overhead Press", weight: 20, reps: 10 },
+                    { name: "Lateral Raises", weight: 10, reps: 10 },
+                    { name: "Arnold Press", weight: 20, reps: 10 },
+                    { name: "Front Dumbbell Raises", weight: 10, reps: 10 },
+                    { name: "Single-Arm DB Shoulder Press", weight: 20, reps: 10, isSingleArm: true },
+                    { name: "Dumbbell Upright Rows", weight: 20, reps: 12 }
+                ],
+                triceps: [
+                    { name: "Overhead Tricep Extension", weight: 20, reps: 12 },
+                    { name: "Close-Grip Floor Press", weight: 20, reps: 12 },
+                    { name: "Bench Dips", weight: 0, reps: 15, isBodyweight: true },
+                    { name: "Dumbbell Kickbacks", weight: 10, reps: 12 },
+                    { name: "Diamond Push-ups", weight: 0, reps: 12, isBodyweight: true },
+                    { name: "Standing Two-Arm Tricep Ext", weight: 25, reps: 10 }
+                ]
+            },
+            pull: {
+                back: [
+                    { name: "Single-Arm DB Row", weight: 30, reps: 12, isSingleArm: true },
+                    { name: "Two-Arm Bent-Over DB Rows", weight: 30, reps: 10 },
+                    { name: "Reverse Grip DB Rows", weight: 20, reps: 12 },
+                    { name: "Renegade Rows", weight: 20, reps: 10, isSingleArm: true },
+                    { name: "Dumbbell Pullovers", weight: 30, reps: 12 }
+                ],
+                biceps: [
+                    { name: "Hammer Curls", weight: 20, reps: 10 },
+                    { name: "Standard Bicep Curls", weight: 15, reps: 10 },
+                    { name: "Incline Dumbbell Curls", weight: 15, reps: 10 },
+                    { name: "Zottman Curls", weight: 15, reps: 10 },
+                    { name: "Cross-Body Hammer Curls", weight: 20, reps: 12, isSingleArm: true },
+                    { name: "Outer-Bicep Wide Curls", weight: 15, reps: 10 }
+                ],
+                accessories: [
+                    { name: "Rear Delt Flyes", weight: 5, reps: 15 },
+                    { name: "DB Shrugs", weight: 30, reps: 15 },
+                    { name: "Concentration Curls", weight: 20, reps: 12, isSingleArm: true },
+                    { name: "Prone Rear Delt Rows", weight: 15, reps: 12 },
+                    { name: "High-Rep Bicep Burnout", weight: 10, reps: 20 }
+                ]
+            }
+        };
+
+        const weightTiers = [5, 10, 15, 20, 25, 30];
+        const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        
+        let currentDayIndex = new Date().getDay();
+        let activeWorkoutData = null;
+        let globalMonthState = 1;
+
+        function initApp() {
+            if (!localStorage.getItem('charles_master_pool')) {
+                localStorage.setItem('charles_master_pool', JSON.stringify(defaultExercisePool));
+                localStorage.setItem('charles_current_month', "1");
+            }
+            
+            globalMonthState = parseInt(localStorage.getItem('charles_current_month') || "1");
+            loadOrGenerateWorkout(currentDayIndex);
+        }
+
+        function getTodayDateString() {
+            const d = new Date();
+            return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+        }
+
+        function loadOrGenerateWorkout(dayIdx, forceShuffle = false) {
+            const dayName = daysOfWeek[dayIdx];
+            const dateKey = getTodayDateString();
+            const storageKey = `charles_workout_day_${dayIdx}`;
+            
+            const cachedData = localStorage.getItem(storageKey);
+            
+            if (cachedData && !forceShuffle) {
+                const parsed = JSON.parse(cachedData);
+                if (parsed.dateStamp === dateKey || forceShuffle === false) {
+                    activeWorkoutData = parsed.workout;
+                    renderDayUI(dayIdx, activeWorkoutData);
+                    return;
+                }
+            }
+
+            activeWorkoutData = buildMicroMixedWorkout(dayName);
+            
+            const stateToCache = {
+                dateStamp: dateKey,
+                workout: activeWorkoutData
+            };
+            localStorage.setItem(storageKey, JSON.stringify(stateToCache));
+            renderDayUI(dayIdx, activeWorkoutData);
+        }
+
+        function shuffleAndSave() {
+            loadOrGenerateWorkout(currentDayIndex, true);
+        }
+
+        function pluckTwoUnique(array) {
+            const shuffled = [...array].sort(() => 0.5 - Math.random());
+            return [shuffled[0], shuffled[1]];
+        }
+
+        function buildMicroMixedWorkout(dayName) {
+            const pool = JSON.parse(localStorage.getItem('charles_master_pool'));
+            
+            if (dayName === "Monday" || dayName === "Thursday") {
+                const chestEx = pluckTwoUnique(pool.push.chest);
+                const shoulderEx = pluckTwoUnique(pool.push.shoulders);
+                const tricepEx = pluckTwoUnique(pool.push.triceps);
+
+                return [
+                    { title: "Pair 1", exercises: chestEx, completedSets: [false, false, false] },
+                    { title: "Pair 2", exercises: shoulderEx, completedSets: [false, false, false] },
+                    { title: "Pair 3", exercises: tricepEx, completedSets: [false, false, false] }
+                ];
+            } 
+            
+            if (dayName === "Tuesday" || dayName === "Friday") {
+                const backEx = pluckTwoUnique(pool.pull.back);
+                const bicepEx = pluckTwoUnique(pool.pull.biceps); 
+                const accEx = pluckTwoUnique(pool.pull.accessories);
+
+                return [
+                    { title: "Pair 1", exercises: backEx, completedSets: [false, false, false] },
+                    { title: "Pair 2", exercises: bicepEx, completedSets: [false, false, false] },
+                    { title: "Pair 3", exercises: accEx, completedSets: [false, false, false] }
+                ];
+            }
+            return null;
+        }
+
+        function renderDayUI(dayIdx, workoutStructure) {
+            const dayName = daysOfWeek[dayIdx];
+            document.getElementById('current-date-str').innerText = dayName;
+            document.getElementById('workout-controls').style.display = "none";
+            resetTimerUI();
+
+            const workoutContent = document.getElementById('workout-content');
+            workoutContent.innerHTML = "";
+
+            if (dayName === "Monday" || dayName === "Thursday") {
+                document.getElementById('day-theme-title').innerText = "Chest, Shoulders, & Triceps";
+                document.getElementById('workout-controls').style.display = "flex";
+                renderPairs(workoutStructure);
+            } else if (dayName === "Tuesday" || dayName === "Friday") {
+                document.getElementById('day-theme-title').innerText = "Biceps, Back, & Rear Delts";
+                document.getElementById('workout-controls').style.display = "flex";
+                renderPairs(workoutStructure);
+            } else if (dayName === "Wednesday") {
+                document.getElementById('day-theme-title').innerText = "Leg Day (60 Min)";
+                workoutContent.innerHTML = `<div class="nutrition-text" style="font-weight: 500; text-align: center; padding: 20px 0;">🍊 60-Minute OrangeTheory Class</div>`;
+            } else {
+                document.getElementById('day-theme-title').innerText = "Rest & Recovery";
+                workoutContent.innerHTML = `<div class="nutrition-text" style="text-align: center; padding: 20px 0; color: var(--text-muted);">Fully rest your muscles.</div>`;
+            }
+        }
+
+        function renderPairs(pairs) {
+            const container = document.getElementById('workout-content');
+            pairs.forEach((pair, pairIdx) => {
+                let pairHtml = `
+                    <div class="pair-block">
+                        <div class="pair-header-row">
+                            <div class="pair-header">${pair.title} (Perform 3 Sets)</div>
+                            <div class="set-tracker">
+                `;
+                for(let s = 0; s < 3; s++) {
+                    const isDone = pair.completedSets[s] ? "completed" : "";
+                    pairHtml += `<div class="set-dot ${isDone}" onclick="toggleSet(${pairIdx}, ${s})">${s+1}</div>`;
+                }
+                pairHtml += `</div></div>`;
+
+                pair.exercises.forEach(ex => {
+                    let label = "";
+                    if (ex.isBodyweight) {
+                        // Stripped out the "BW x " prefix completely
+                        label = `${ex.reps} reps`;
+                    } else if (ex.isBarbell) {
+                        label = `${ex.weight} lbs x ${ex.reps} reps`;
+                    } else {
+                        label = `${ex.weight} lbs x ${ex.reps} reps${ex.isSingleArm ? '/side' : ''}`;
+                    }
+
+                    pairHtml += `
+                        <div class="exercise-item">
+                            <span class="exercise-name">${ex.name}</span>
+                            <span class="exercise-details">${label}</span>
+                        </div>
+                    `;
+                });
+                pairHtml += `</div>`;
+                container.innerHTML += pairHtml;
+            });
+        }
+
+        function toggleSet(pairIdx, setIdx) {
+            activeWorkoutData[pairIdx].completedSets[setIdx] = !activeWorkoutData[pairIdx].completedSets[setIdx];
+            
+            const storageKey = `charles_workout_day_${currentDayIndex}`;
+            const cachedData = JSON.parse(localStorage.getItem(storageKey));
+            cachedData.workout = activeWorkoutData;
+            localStorage.setItem(storageKey, JSON.stringify(cachedData));
+            
+            renderDayUI(currentDayIndex, activeWorkoutData);
+
+            if (activeWorkoutData[pairIdx].completedSets[setIdx]) {
+                forceStartTimer();
+            }
+        }
+
+        function triggerMonthlyProgressiveOverload() {
+            const confirmation = confirm("Are you ready to finish this month's block and advance your target metrics?");
+            if (!confirmation) return;
+
+            let pool = JSON.parse(localStorage.getItem('charles_master_pool'));
+            
+            for (let category in pool) {
+                for (let muscleGroup in pool[category]) {
+                    pool[category][muscleGroup] = pool[category][muscleGroup].map(ex => {
+                        if (ex.isBodyweight) {
+                            ex.reps += 2;
+                        } else if (ex.isBarbell) {
+                            if (ex.reps === 8) ex.reps = 10;
+                            else if (ex.reps === 10) ex.reps = 12;
+                            else if (ex.reps >= 12) ex.reps = 8; 
+                        } else {
+                            if (ex.reps < 12) {
+                                ex.reps += 2;
+                            } else {
+                                let currentWeightIdx = weightTiers.indexOf(ex.weight);
+                                if (currentWeightIdx !== -1 && currentWeightIdx < weightTiers.length - 1) {
+                                    ex.weight = weightTiers[currentWeightIdx + 1]; 
+                                    ex.reps = ex.isSingleArm ? 10 : 8; 
+                                } else {
+                                    ex.reps += 2;
+                                }
+                            }
+                        }
+                        return ex;
+                    });
+                }
+            }
+
+            globalMonthState += 1;
+            localStorage.setItem('charles_current_month', globalMonthState.toString());
+            localStorage.setItem('charles_master_pool', JSON.stringify(pool));
+            
+            for(let i=0; i<7; i++) {
+                localStorage.removeItem(`charles_workout_day_${i}`);
+            }
+
+            alert(`🎉 Success! Your routine metrics have been updated to advance your Progressive Overload scaling.`);
+            initApp();
+        }
+
+        function playBeep() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.35);
+            } catch (e) {
+                console.log("Audio block error handled.");
+            }
+        }
+
+        let timerInterval = null;
+        let timeLeft = 45;
+
+        function toggleTimer() {
+            if (timerInterval) resetTimerUI();
+            else startTimerCore();
+        }
+
+        function forceStartTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            startTimerCore();
+        }
+
+        function startTimerCore() {
+            const btn = document.getElementById('timer-btn');
+            btn.classList.add('active-timer');
+            timeLeft = 45;
+            btn.innerText = `Resting: ${timeLeft}s`;
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    btn.innerText = "✅ Next Set Ready!";
+                    btn.style.backgroundColor = "var(--accent-green)";
+                    btn.style.color = "#000";
+                    playBeep();
+                } else {
+                    btn.innerText = `Resting: ${timeLeft}s`;
+                }
+            }, 1000);
+        }
+
+        function resetTimerUI() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            const btn = document.getElementById('timer-btn');
+            btn.classList.remove('active-timer');
+            btn.style.backgroundColor = "";
+            btn.style.color = "";
+            btn.innerText = "⏱️ Rest (45s)";
+        }
+
+        function overrideDay() {
+            currentDayIndex = (currentDayIndex + 1) % 7;
+            loadOrGenerateWorkout(currentDayIndex);
+        }
+
+        function resetAppDatabase() {
+            if (confirm("Are you sure you want to reset all tracking history and restore original baselines?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
