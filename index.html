@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Charles's Workout App</title>
+    <title>Workout Tracker</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -53,6 +53,7 @@
             font-weight: 600;
             margin-bottom: 4px;
             display: block;
+            min-height: 1.2rem;
         }
 
         h1 {
@@ -176,16 +177,19 @@
             justify-content: space-between;
             align-items: center;
             padding: 6px 0;
+            gap: 15px;
         }
 
         .exercise-name {
             font-weight: 500;
+            flex: 1;
         }
 
         .exercise-details {
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
             font-size: 0.95rem;
+            text-align: right;
         }
 
         /* Controls */
@@ -233,8 +237,8 @@
 
     <div class="app-container">
         <header>
-            <span class="date-badge" id="current-date-str">Thursday</span>
-            <h1 id="app-main-title">Charles's Workout App</h1>
+            <span class="date-badge" id="current-date-str"></span>
+            <h1 id="app-main-title">Workout Focus</h1>
             <p class="theme-sub" id="day-theme-title">Loading Focus...</p>
         </header>
 
@@ -242,7 +246,7 @@
         <div class="overload-bar">
             <div class="overload-info">
                 <h4 id="overload-month-title">Progressive Overload</h4>
-                <p id="overload-month-desc">Gradually increase the weight, frequency, or reps</p>
+                <p id="overload-month-desc">Gradually increase the weight/reps</p>
             </div>
             <button class="lvl-up-btn" onclick="triggerMonthlyProgressiveOverload()">📈 Level Up</button>
         </div>
@@ -274,7 +278,7 @@
                     { name: "Bench Press", weight: 125, reps: 10, isBarbell: true },
                     { name: "Flat Dumbbell Press", weight: 30, reps: 12 },
                     { name: "Dumbbell Flyes (Floor/Mat)", weight: 15, reps: 12 },
-                    { name: "Bench Press (Heavy)", weight: 125, reps: 8, isBarbell: true },
+                    { name: "Bench Press", weight: 125, reps: 8, isBarbell: true }, // Removed "(Heavy)" label
                     { name: "Standard Push-ups", weight: 0, reps: 15, isBodyweight: true }
                 ],
                 shoulders: [
@@ -408,7 +412,10 @@
 
         function renderDayUI(dayIdx, workoutStructure) {
             const dayName = daysOfWeek[dayIdx];
-            document.getElementById('current-date-str').innerText = dayName;
+            
+            document.getElementById('current-date-str').innerText = ""; 
+            document.getElementById('app-main-title').innerText = dayName;
+            
             document.getElementById('workout-controls').style.display = "none";
             resetTimerUI();
 
@@ -450,7 +457,6 @@
                 pair.exercises.forEach(ex => {
                     let label = "";
                     if (ex.isBodyweight) {
-                        // Stripped out the "BW x " prefix completely
                         label = `${ex.reps} reps`;
                     } else if (ex.isBarbell) {
                         label = `${ex.weight} lbs x ${ex.reps} reps`;
