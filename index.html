@@ -88,12 +88,17 @@
             gap: 12px;
         }
 
+        .overload-info {
+            min-width: 0;
+        }
+
         .overload-info h4 {
             font-size: 0.95rem;
             color: var(--text-main);
             display: flex;
             align-items: center;
             gap: 8px;
+            white-space: nowrap;
         }
 
         .level-pill {
@@ -106,6 +111,9 @@
             border-radius: 999px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.2;
         }
 
         .overload-info p {
@@ -124,6 +132,7 @@
             border: none;
             cursor: pointer;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .level-tracker {
@@ -239,19 +248,44 @@
             justify-content: space-between;
             align-items: center;
             padding: 6px 0;
-            gap: 15px;
+            gap: 10px;
+        }
+
+        .exercise-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
         }
 
         .exercise-name {
             font-weight: 500;
-            flex: 1;
+        }
+
+        .demo-btn {
+            background: #2c2c2e;
+            color: var(--accent);
+            border: 1px solid #3a3a3c;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            text-decoration: none;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .demo-btn:hover {
+            background: #3a3a3c;
         }
 
         .exercise-details {
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             text-align: right;
+            white-space: nowrap;
         }
 
         /* Controls */
@@ -555,6 +589,11 @@
             }
         }
 
+        function getDemoSearchUrl(exerciseName) {
+            const query = encodeURIComponent(`${exerciseName} gif`);
+            return `https://www.google.com/search?tbm=isch&tbs=itp:animated&q=${query}`;
+        }
+
         function renderPairs(pairs) {
             const container = document.getElementById('workout-content');
             pairs.forEach((pair, pairIdx) => {
@@ -580,9 +619,14 @@
                         label = `${ex.weight} lbs x ${ex.reps} reps${ex.isSingleArm ? '/side' : ''}`;
                     }
 
+                    const demoUrl = getDemoSearchUrl(ex.name);
+
                     pairHtml += `
                         <div class="exercise-item">
-                            <span class="exercise-name">${ex.name}</span>
+                            <div class="exercise-left">
+                                <span class="exercise-name">${ex.name}</span>
+                                <a class="demo-btn" href="${demoUrl}" target="_blank" rel="noopener noreferrer">Demo</a>
+                            </div>
                             <span class="exercise-details">${label}</span>
                         </div>
                     `;
