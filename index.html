@@ -10,7 +10,7 @@
             --card-bg: #1e1e1e;
             --text-main: #f5f5f7;
             --text-muted: #8e8e93;
-            --accent: #d4af37; 
+            --accent: #d4af37;
             --accent-green: #34c759;
             --border-radius: 12px;
             --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -72,23 +72,46 @@
         /* Overload Status Card */
         .overload-bar {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
+            gap: 12px;
             background: linear-gradient(135deg, #2c2c2e, #1e1e1e);
-            padding: 12px 16px;
+            padding: 14px 16px;
             border-radius: var(--border-radius);
             margin-bottom: 16px;
             border: 1px solid #3a3a3c;
         }
 
+        .overload-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
         .overload-info h4 {
             font-size: 0.95rem;
             color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-pill {
+            background: rgba(212, 175, 55, 0.16);
+            color: var(--accent);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .overload-info p {
             font-size: 0.75rem;
             color: var(--text-muted);
+            margin-top: 2px;
         }
 
         .lvl-up-btn {
@@ -100,6 +123,45 @@
             font-weight: 700;
             border: none;
             cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .level-tracker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #3a3a3c;
+        }
+
+        .level-dots {
+            display: flex;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .level-step {
+            height: 6px;
+            flex: 1;
+            border-radius: 999px;
+            background: #3a3a3c;
+            transition: background 0.25s ease;
+        }
+
+        .level-step.completed {
+            background: var(--accent-green);
+        }
+
+        .level-step.current {
+            background: var(--accent);
+        }
+
+        .level-meta {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .card {
@@ -242,13 +304,22 @@
             <p class="theme-sub" id="day-theme-title">Loading Focus...</p>
         </header>
 
-        <!-- Static Config Progressive Overload Banner -->
+        <!-- Progressive Overload Banner & Level Tracker -->
         <div class="overload-bar">
-            <div class="overload-info">
-                <h4 id="overload-month-title">Progressive Overload</h4>
-                <p id="overload-month-desc">Gradually increase the weight/reps</p>
+            <div class="overload-top">
+                <div class="overload-info">
+                    <h4 id="overload-month-title">
+                        Progressive Overload
+                        <span class="level-pill" id="overload-level-badge">Level 1</span>
+                    </h4>
+                    <p id="overload-month-desc">Starting baseline • Gradually increase weight/reps</p>
+                </div>
+                <button class="lvl-up-btn" onclick="triggerMonthlyProgressiveOverload()">📈 Level Up</button>
             </div>
-            <button class="lvl-up-btn" onclick="triggerMonthlyProgressiveOverload()">📈 Level Up</button>
+            <div class="level-tracker">
+                <div class="level-dots" id="overload-level-dots"></div>
+                <span class="level-meta" id="overload-block-meta">Block 1 • Step 1/4</span>
+            </div>
         </div>
 
         <div class="controls" id="workout-controls" style="display: none;">
@@ -271,18 +342,27 @@
     </div>
 
     <script>
+        const STORAGE_KEYS = {
+            pool: 'charles_master_pool_v2',
+            month: 'charles_current_month_v2',
+            history: 'charles_overload_history_v2',
+            dayPrefix: 'charles_workout_v2_day_'
+        };
+
+        const LEVELS_PER_BLOCK = 4;
+
         const defaultExercisePool = {
             push: {
                 chest: [
                     { name: "Deficit Push-ups", weight: 0, reps: 15, isBodyweight: true },
-                    { name: "Bench Press", weight: 125, reps: 10, isBarbell: true },
+                    { name: "Incline Dumbbell Press", weight: 25, reps: 10 },
+                    { name: "Incline Dumbbell Flyes", weight: 15, reps: 12 },
                     { name: "Flat Dumbbell Press", weight: 30, reps: 12 },
                     { name: "Dumbbell Flyes (Floor/Mat)", weight: 15, reps: 12 },
-                    { name: "Bench Press", weight: 125, reps: 8, isBarbell: true },
                     { name: "Standard Push-ups", weight: 0, reps: 15, isBodyweight: true }
                 ],
                 shoulders: [
-                    { name: "Overhead Press", weight: 20, reps: 10 },
+                    { name: "Incline Overhead Press", weight: 20, reps: 10 },
                     { name: "Lateral Raises", weight: 10, reps: 10 },
                     { name: "Arnold Press", weight: 20, reps: 10 },
                     { name: "Front Dumbbell Raises", weight: 10, reps: 10 },
@@ -291,6 +371,7 @@
                 ],
                 triceps: [
                     { name: "Overhead Tricep Extension", weight: 20, reps: 12 },
+                    { name: "Incline Skullcrushers (DB)", weight: 15, reps: 12 },
                     { name: "Close-Grip Floor Press", weight: 20, reps: 12 },
                     { name: "Bench Dips", weight: 0, reps: 15, isBodyweight: true },
                     { name: "Dumbbell Kickbacks", weight: 10, reps: 12 },
@@ -301,58 +382,91 @@
             pull: {
                 back: [
                     { name: "Single-Arm DB Row", weight: 30, reps: 12, isSingleArm: true },
+                    { name: "Chest-Supported Incline DB Row", weight: 25, reps: 12 },
                     { name: "Two-Arm Bent-Over DB Rows", weight: 30, reps: 10 },
                     { name: "Reverse Grip DB Rows", weight: 20, reps: 12 },
                     { name: "Renegade Rows", weight: 20, reps: 10, isSingleArm: true },
                     { name: "Dumbbell Pullovers", weight: 30, reps: 12 }
                 ],
                 biceps: [
+                    { name: "Curl Station Preacher Curls", weight: 20, reps: 10 },
+                    { name: "Curl Station Close-Grip Curls", weight: 20, reps: 12 },
+                    { name: "Curl Station Reverse-Grip Curls", weight: 15, reps: 12 },
                     { name: "Hammer Curls", weight: 20, reps: 10 },
                     { name: "Standard Bicep Curls", weight: 15, reps: 10 },
                     { name: "Incline Dumbbell Curls", weight: 15, reps: 10 },
                     { name: "Zottman Curls", weight: 15, reps: 10 },
-                    { name: "Cross-Body Hammer Curls", weight: 20, reps: 12, isSingleArm: true },
-                    { name: "Outer-Bicep Wide Curls", weight: 15, reps: 10 }
+                    { name: "Cross-Body Hammer Curls", weight: 20, reps: 12, isSingleArm: true }
                 ],
                 accessories: [
+                    { name: "Incline Rear Delt Flyes", weight: 10, reps: 15 },
                     { name: "Rear Delt Flyes", weight: 5, reps: 15 },
                     { name: "DB Shrugs", weight: 30, reps: 15 },
-                    { name: "Concentration Curls", weight: 20, reps: 12, isSingleArm: true },
-                    { name: "Prone Rear Delt Rows", weight: 15, reps: 12 },
-                    { name: "High-Rep Bicep Burnout", weight: 10, reps: 20 }
+                    { name: "Curl Station Burnout", weight: 15, reps: 15 },
+                    { name: "Prone Rear Delt Rows", weight: 15, reps: 12 }
                 ]
             }
         };
 
         const weightTiers = [5, 10, 15, 20, 25, 30];
         const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-        
+
         let currentDayIndex = new Date().getDay();
         let activeWorkoutData = null;
         let globalMonthState = 1;
 
         function initApp() {
-            if (!localStorage.getItem('charles_master_pool')) {
-                localStorage.setItem('charles_master_pool', JSON.stringify(defaultExercisePool));
-                localStorage.setItem('charles_current_month', "1");
+            if (!localStorage.getItem(STORAGE_KEYS.pool)) {
+                localStorage.setItem(STORAGE_KEYS.pool, JSON.stringify(defaultExercisePool));
+                localStorage.setItem(STORAGE_KEYS.month, "1");
+                localStorage.setItem(STORAGE_KEYS.history, JSON.stringify([]));
             }
-            
-            globalMonthState = parseInt(localStorage.getItem('charles_current_month') || "1");
+
+            globalMonthState = parseInt(localStorage.getItem(STORAGE_KEYS.month) || "1", 10);
+            renderOverloadTracker();
             loadOrGenerateWorkout(currentDayIndex);
+        }
+
+        function renderOverloadTracker() {
+            const levelBadge = document.getElementById('overload-level-badge');
+            const descEl = document.getElementById('overload-month-desc');
+            const dotsEl = document.getElementById('overload-level-dots');
+            const metaEl = document.getElementById('overload-block-meta');
+
+            const blockNumber = Math.floor((globalMonthState - 1) / LEVELS_PER_BLOCK) + 1;
+            const stepInBlock = ((globalMonthState - 1) % LEVELS_PER_BLOCK) + 1;
+
+            levelBadge.innerText = `Level ${globalMonthState}`;
+            metaEl.innerText = `Block ${blockNumber} • Step ${stepInBlock}/${LEVELS_PER_BLOCK}`;
+
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+            if (globalMonthState === 1 || history.length === 0) {
+                descEl.innerText = "Starting baseline • Click Level Up when ready";
+            } else {
+                const lastDate = history[history.length - 1];
+                descEl.innerText = `Last leveled up ${lastDate} • ${globalMonthState - 1} upgrade${globalMonthState - 1 === 1 ? "" : "s"} complete`;
+            }
+
+            let dotsHtml = "";
+            for (let i = 1; i <= LEVELS_PER_BLOCK; i++) {
+                const cls = i < stepInBlock ? "completed" : (i === stepInBlock ? "current" : "");
+                dotsHtml += `<div class="level-step ${cls}" title="Step ${i} of ${LEVELS_PER_BLOCK}"></div>`;
+            }
+            dotsEl.innerHTML = dotsHtml;
         }
 
         function getTodayDateString() {
             const d = new Date();
-            return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+            return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
         }
 
         function loadOrGenerateWorkout(dayIdx, forceShuffle = false) {
             const dayName = daysOfWeek[dayIdx];
             const dateKey = getTodayDateString();
-            const storageKey = `charles_workout_day_${dayIdx}`;
-            
+            const storageKey = `${STORAGE_KEYS.dayPrefix}${dayIdx}`;
+
             const cachedData = localStorage.getItem(storageKey);
-            
+
             if (cachedData && !forceShuffle) {
                 const parsed = JSON.parse(cachedData);
                 if (parsed.dateStamp === dateKey || forceShuffle === false) {
@@ -363,7 +477,7 @@
             }
 
             activeWorkoutData = buildMicroMixedWorkout(dayName);
-            
+
             const stateToCache = {
                 dateStamp: dateKey,
                 workout: activeWorkoutData
@@ -384,8 +498,8 @@
         }
 
         function buildMicroMixedWorkout(dayName) {
-            const pool = JSON.parse(localStorage.getItem('charles_master_pool'));
-            
+            const pool = JSON.parse(localStorage.getItem(STORAGE_KEYS.pool));
+
             if (dayName === "Monday" || dayName === "Thursday") {
                 const chestEx = pluckTwoUnique(pool.push.chest);
                 const shoulderEx = pluckTwoUnique(pool.push.shoulders);
@@ -396,11 +510,11 @@
                     { title: "Pair 2", exercises: shoulderEx, completedSets: [false, false, false] },
                     { title: "Pair 3", exercises: tricepEx, completedSets: [false, false, false] }
                 ];
-            } 
-            
+            }
+
             if (dayName === "Tuesday" || dayName === "Friday") {
                 const backEx = pluckTwoUnique(pool.pull.back);
-                const bicepEx = pluckTwoUnique(pool.pull.biceps); 
+                const bicepEx = pluckTwoUnique(pool.pull.biceps);
                 const accEx = pluckTwoUnique(pool.pull.accessories);
 
                 return [
@@ -414,10 +528,10 @@
 
         function renderDayUI(dayIdx, workoutStructure) {
             const dayName = daysOfWeek[dayIdx];
-            
-            document.getElementById('current-date-str').innerText = ""; 
+
+            document.getElementById('current-date-str').innerText = "";
             document.getElementById('app-main-title').innerText = dayName;
-            
+
             document.getElementById('workout-controls').style.display = "none";
             resetTimerUI();
 
@@ -450,9 +564,9 @@
                             <div class="pair-header">${pair.title} (Perform 3 Sets)</div>
                             <div class="set-tracker">
                 `;
-                for(let s = 0; s < 3; s++) {
+                for (let s = 0; s < 3; s++) {
                     const isDone = pair.completedSets[s] ? "completed" : "";
-                    pairHtml += `<div class="set-dot ${isDone}" onclick="toggleSet(${pairIdx}, ${s})">${s+1}</div>`;
+                    pairHtml += `<div class="set-dot ${isDone}" onclick="toggleSet(${pairIdx}, ${s})">${s + 1}</div>`;
                 }
                 pairHtml += `</div></div>`;
 
@@ -480,12 +594,12 @@
 
         function toggleSet(pairIdx, setIdx) {
             activeWorkoutData[pairIdx].completedSets[setIdx] = !activeWorkoutData[pairIdx].completedSets[setIdx];
-            
-            const storageKey = `charles_workout_day_${currentDayIndex}`;
+
+            const storageKey = `${STORAGE_KEYS.dayPrefix}${currentDayIndex}`;
             const cachedData = JSON.parse(localStorage.getItem(storageKey));
             cachedData.workout = activeWorkoutData;
             localStorage.setItem(storageKey, JSON.stringify(cachedData));
-            
+
             renderDayUI(currentDayIndex, activeWorkoutData);
 
             if (activeWorkoutData[pairIdx].completedSets[setIdx]) {
@@ -494,11 +608,11 @@
         }
 
         function triggerMonthlyProgressiveOverload() {
-            const confirmation = confirm("Are you ready to finish this month's block and advance your target metrics?");
+            const confirmation = confirm(`Ready to advance from Level ${globalMonthState} to Level ${globalMonthState + 1}?`);
             if (!confirmation) return;
 
-            let pool = JSON.parse(localStorage.getItem('charles_master_pool'));
-            
+            let pool = JSON.parse(localStorage.getItem(STORAGE_KEYS.pool));
+
             for (let category in pool) {
                 for (let muscleGroup in pool[category]) {
                     pool[category][muscleGroup] = pool[category][muscleGroup].map(ex => {
@@ -507,15 +621,15 @@
                         } else if (ex.isBarbell) {
                             if (ex.reps === 8) ex.reps = 10;
                             else if (ex.reps === 10) ex.reps = 12;
-                            else if (ex.reps >= 12) ex.reps = 8; 
+                            else if (ex.reps >= 12) ex.reps = 8;
                         } else {
                             if (ex.reps < 12) {
                                 ex.reps += 2;
                             } else {
                                 let currentWeightIdx = weightTiers.indexOf(ex.weight);
                                 if (currentWeightIdx !== -1 && currentWeightIdx < weightTiers.length - 1) {
-                                    ex.weight = weightTiers[currentWeightIdx + 1]; 
-                                    ex.reps = ex.isSingleArm ? 10 : 8; 
+                                    ex.weight = weightTiers[currentWeightIdx + 1];
+                                    ex.reps = ex.isSingleArm ? 10 : 8;
                                 } else {
                                     ex.reps += 2;
                                 }
@@ -527,14 +641,18 @@
             }
 
             globalMonthState += 1;
-            localStorage.setItem('charles_current_month', globalMonthState.toString());
-            localStorage.setItem('charles_master_pool', JSON.stringify(pool));
-            
-            for(let i=0; i<7; i++) {
-                localStorage.removeItem(`charles_workout_day_${i}`);
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+            history.push(new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }));
+
+            localStorage.setItem(STORAGE_KEYS.month, globalMonthState.toString());
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+            localStorage.setItem(STORAGE_KEYS.pool, JSON.stringify(pool));
+
+            for (let i = 0; i < 7; i++) {
+                localStorage.removeItem(`${STORAGE_KEYS.dayPrefix}${i}`);
             }
 
-            alert(`🎉 Success! Your routine metrics have been updated to advance your Progressive Overload scaling.`);
+            alert(`🎉 Success! You are now on Progressive Overload Level ${globalMonthState}.`);
             initApp();
         }
 
@@ -576,7 +694,7 @@
             btn.classList.add('active-timer');
             timeLeft = 45;
             btn.innerText = `Resting: ${timeLeft}s`;
-            
+
             timerInterval = setInterval(() => {
                 timeLeft--;
                 if (timeLeft <= 0) {
